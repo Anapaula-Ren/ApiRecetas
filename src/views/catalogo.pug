@@ -1,0 +1,33 @@
+doctype html
+html(lang="es")
+  head
+    meta(charset="UTF-8")
+    title Catálogo de Recetas
+  body
+    h1 Catálogo de Recetas
+    a(href="/") Volver al inicio
+    hr
+
+    if recetas.length === 0
+      p No hay recetas registradas todavía.
+    else
+      each receta in recetas
+        div
+          h2= receta.nombre
+          p Categoría: #{receta.categoria} | Tiempo: #{receta.tiempoPreparacion} min
+
+          if receta.imagenUrl
+            img(src=receta.imagenUrl, alt=receta.nombre, width="250")
+          else
+            p (Sin imagen)
+
+          h3 Ingredientes
+          ul
+            each ing in receta.ingredientes
+              li= ing
+
+          h3 Pasos
+          ol
+            each paso in receta.pasos
+              li= paso
+          hr

@@ -3,6 +3,7 @@ import https from 'https';
 import fs from 'fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import pool from './db.js';
 import recetasRouter from './router/recetasRouter.js';
 import swaggerRouter from './documentation/swaggerRouter.js';
 import { registrarAcceso } from './middleware/logDeAccesos.js';
@@ -35,6 +36,23 @@ app.get('/', (req, res) => {
         titulo2: 'Rutas de consulta:',
         ruta1: 'GET /recetas'
     });
+});
+
+app.get('/catalogo', async (req, res, next) => {
+    try {
+        const [filas] = await pool.query('SELECT * FROM recetas');
+        const recetas = filas.map(fila => ({
+            ...fila,
+            ingredientes: typeof fila.ingredientes === 'string'
+                ? JSON.parse(fila.ingredientes)
+                : fila.ingredientes,
+            pasos: typeof fila.pasos === 'string' ? JSON.parse(fila.pasos) : fila.pasos
+        }));
+
+        res.render('catalogo', { recetas });
+    } catch (error) {
+        next(error);
+    }
 });
 
 /**

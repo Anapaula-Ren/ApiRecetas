@@ -19,8 +19,17 @@ test('la página principal conserva el botón para consultar el catálogo comple
 
     assert.equal(respuesta.status, 200);
     assert.ok(respuesta.text.includes('GET /recetas'));
+    assert.ok(respuesta.text.includes('href="/catalogo"'));
     assert.ok(!respuesta.text.includes('idReceta'));
     assert.ok(!respuesta.text.includes('Ver Pastel de chocolate'));
+});
+
+test('GET /catalogo renderiza las recetas en la vista Pug', async () => {
+    const respuesta = await request(app).get('/catalogo');
+
+    assert.equal(respuesta.status, 200);
+    assert.match(respuesta.text, /Catálogo de Recetas/);
+    assert.match(respuesta.text, /Pastel de chocolate/);
 });
 
 test('GET /recetas devuelve recetas con la API key', async () => {

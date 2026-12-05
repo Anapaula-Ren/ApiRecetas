@@ -5,6 +5,14 @@ import { validarReceta } from '../middleware/validarMiddleware.js';
 
 const router = express.Router();
 
+const resolverImagenUrl = valor => {
+    if (!valor) return null;
+    if (valor.startsWith('http://') || valor.startsWith('https://') || valor.startsWith('/uploads/')) {
+        return valor;
+    }
+    return `/uploads/${valor}`;
+};
+
 const normalizarFila = fila => ({
     id: fila.id,
     nombre: fila.nombre,
@@ -161,6 +169,7 @@ router.get('/', async (req, res, next) => {
 router.post('/', validarReceta.body, async (req, res, next) => {
     try {
         const { nombre, categoria, tiempoPreparacion, ingredientes, pasos, imagenUrl } = req.body;
+        const imagenFinal = resolverImagenUrl(imagenUrl);
 
         const [resultado] = await pool.query(
             `INSERT INTO recetas (nombre, categoria, tiempoPreparacion, ingredientes, pasos, imagenUrl)
@@ -171,7 +180,7 @@ router.post('/', validarReceta.body, async (req, res, next) => {
                 tiempoPreparacion,
                 JSON.stringify(ingredientes),
                 JSON.stringify(pasos),
-                imagenUrl || null
+                imagenFinal
             ]
         );
 
@@ -273,7 +282,9 @@ router.put('/:id', obtenerId, validarReceta.body, async (req, res, next) => {
         }
 
         const { nombre, categoria, tiempoPreparacion, ingredientes, pasos, imagenUrl } = req.body;
-        const imagenFinal = imagenUrl || existentes[0].imagenUrl;
+        const imagenFinal = imagenUrl !== undefined
+            ? resolverImagenUrl(imagenUrl)
+            : existentes[0].imagenUrl;
 
         await pool.query(
             `UPDATE recetas
@@ -292,6 +303,47 @@ router.put('/:id', obtenerId, validarReceta.body, async (req, res, next) => {
 
         const [actualizada] = await pool.query('SELECT * FROM recetas WHERE id = ?', [req.recetaId]);
         res.json(crearRecurso(req, actualizada[0]));
+    } catch (err) {
+        next(err);
+    }
+});
+
+/**
+ * @swagger
+ * /recetas/{id}:
+ *   delete:
+ *     tags:
+ *       - Recetas
+ *     summary: Eliminar una receta
+ *     security:
+ *       - ApiKeyAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       '200':
+ *         description: Receta eliminada correctamente.
+ *       '400':
+ *         description: El ID no es válido.
+ *       '404':
+ *         description: Receta no encontrada.
+ *       '401':
+ *         description: API key inválida o faltante.
+ */
+router.delete('/:id', obtenerId, async (req, res, next) => {
+    try {
+        const [resultado] = await pool.query('DELETE FROM recetas WHERE id = ?', [req.recetaId]);
+
+        if (resultado.affectedRows === 0) {
+            const error = new Error('Receta no encontrada');
+            error.statusCode = 404;
+            return next(error);
+        }
+
+        res.json({ mensaje: 'Receta eliminada correctamente', id: req.recetaId });
     } catch (err) {
         next(err);
     }
@@ -333,6 +385,27 @@ router.put('/:id', obtenerId, validarReceta.body, async (req, res, next) => {
  *           type: array
  *           items:
  *             type: string
- *           example: [ "1 taza de caldo", "1 cebolla", "2 dientes de ajo" ]*/
+ *           example: [ "1 taza de caldo", "1 cebolla", "2 dientes de ajo" ]
+ *         pasos:
+ *           type: array
+ *           items:
+ *             type: string
+ *           example: [ "Picar las verduras", "Hervir en el caldo por 25 minutos" ]
+ *         imagenUrl:
+ *           type: string
+ *           nullable: true
+ *           description: URL pública (https://...), ruta /uploads/... o nombre de archivo subido.
+ *           example: https://ejemplo.com/sopa.jpg
+ *     Receta:
+ *       allOf:
+ *         - $ref: '#/components/schemas/RecetaEntrada'
+ *         - type: object
+ *           properties:
+ *             id:
+ *               type: integer
+ *               example: 1
+ *             _links:
+ *               type: object
+ */
 
 export default router;
