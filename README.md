@@ -37,7 +37,6 @@ Las rutas de recetas y carga de imágenes requieren el encabezado
 | `POST` | `/recetas` | Crea una receta. |
 | `PUT` | `/recetas/:id` | Actualiza una receta. |
 | `POST` | `/subir` | Sube una imagen usando el campo `archivo`. |
-| `GET` | `/uploads/:nombre` | Obtiene una imagen subida. |
 
 Swagger muestra los parámetros y respuestas de cada ruta en `/api-docs`.
 Para consultar una receta por ID, abre `GET /recetas/{id}` en Swagger,

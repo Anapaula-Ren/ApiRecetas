@@ -19,9 +19,8 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json());
 
-// Documentación de la API y archivos estáticos
+// Documentación de la API
 app.use('/api-docs', swaggerRouter);
-app.use('/uploads', express.static('uploads'));
 app.use(registrarAcceso);
 
 // Vistas
@@ -117,26 +116,6 @@ app.post('/subir', apiKeyMiddleware, upload.single('archivo'), (req, res) => {
         imagenUrl: `/uploads/${encodeURIComponent(req.file.filename)}`
     });
 });
-
-/**
- * @swagger
- * /uploads/{nombre}:
- *   get:
- *     tags:
- *       - Imágenes
- *     summary: Obtener una imagen subida
- *     parameters:
- *       - name: nombre
- *         in: path
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       '200':
- *         description: Archivo de imagen.
- *       '404':
- *         description: Imagen no encontrada.
- */
 
 // Aquí se invocan las rutas
 app.use('/recetas', apiKeyMiddleware, recetasRouter);
