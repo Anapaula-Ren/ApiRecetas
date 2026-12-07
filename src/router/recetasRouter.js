@@ -242,7 +242,7 @@ router.get('/:id', obtenerId, async (req, res, next) => {
  *   patch:
  *     tags:
  *       - Recetas
- *     summary: Actualizar parcialmente una receta
+ *     summary: Actualizar 1 campo de lareceta
  *     security:
  *       - ApiKeyAuth: []
  *     parameters:
