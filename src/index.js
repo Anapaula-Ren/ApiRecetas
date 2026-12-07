@@ -79,10 +79,28 @@ app.get('/catalogo', async (req, res, next) => {
  *     responses:
  *       '200':
  *         description: Imagen guardada en uploads.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/RespuestaImagen'
  *       '400':
  *         description: No se envió un archivo.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorRespuesta'
  *       '401':
  *         description: API key inválida o faltante.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorRespuesta'
+ *       '500':
+ *         description: Error interno del servidor.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorRespuesta'
  */
 app.post('/subir', apiKeyMiddleware, upload.single('archivo'), (req, res) => {
     if (!req.file) {

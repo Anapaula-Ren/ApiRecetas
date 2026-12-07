@@ -239,6 +239,91 @@ router.get('/:id', obtenerId, async (req, res, next) => {
 /**
  * @swagger
  * /recetas/{id}:
+ *   patch:
+ *     tags:
+ *       - Recetas
+ *     summary: Actualizar parcialmente una receta
+ *     security:
+ *       - ApiKeyAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/RecetaParcial'
+ *     responses:
+ *       '200':
+ *         description: Receta actualizada.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Receta'
+ *       '400':
+ *         description: ID o cuerpo de petición inválido.
+ *       '404':
+ *         description: Receta no encontrada.
+ *       '401':
+ *         description: API key inválida o faltante.
+ */
+router.patch('/:id', obtenerId, validarReceta.parcial, async (req, res, next) => {
+    try {
+        const [existentes] = await pool.query('SELECT * FROM recetas WHERE id = ?', [req.recetaId]);
+
+        if (existentes.length === 0) {
+            const error = new Error('Receta no encontrada');
+            error.statusCode = 404;
+            return next(error);
+        }
+
+        const actual = existentes[0];
+        const nombre = req.body.nombre ?? actual.nombre;
+        const categoria = req.body.categoria ?? actual.categoria;
+        const tiempoPreparacion = req.body.tiempoPreparacion ?? actual.tiempoPreparacion;
+        const ingredientes = req.body.ingredientes !== undefined
+            ? JSON.stringify(req.body.ingredientes)
+            : typeof actual.ingredientes === 'string'
+                ? actual.ingredientes
+                : JSON.stringify(actual.ingredientes);
+        const pasos = req.body.pasos !== undefined
+            ? JSON.stringify(req.body.pasos)
+            : typeof actual.pasos === 'string'
+                ? actual.pasos
+                : JSON.stringify(actual.pasos);
+        const imagenFinal = req.body.imagenUrl !== undefined
+            ? resolverImagenUrl(req.body.imagenUrl)
+            : actual.imagenUrl;
+
+        await pool.query(
+            `UPDATE recetas
+             SET nombre = ?, categoria = ?, tiempoPreparacion = ?, ingredientes = ?, pasos = ?, imagenUrl = ?
+             WHERE id = ?`,
+            [
+                nombre,
+                categoria,
+                tiempoPreparacion,
+                ingredientes,
+                pasos,
+                imagenFinal,
+                req.recetaId
+            ]
+        );
+
+        const [actualizada] = await pool.query('SELECT * FROM recetas WHERE id = ?', [req.recetaId]);
+        res.json(crearRecurso(req, actualizada[0]));
+    } catch (err) {
+        next(err);
+    }
+});
+
+/**
+ * @swagger
+ * /recetas/{id}:
  *   put:
  *     tags:
  *       - Recetas
@@ -326,12 +411,34 @@ router.put('/:id', obtenerId, validarReceta.body, async (req, res, next) => {
  *     responses:
  *       '200':
  *         description: Receta eliminada correctamente.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/RespuestaEliminar'
  *       '400':
  *         description: El ID no es válido.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorRespuesta'
  *       '404':
  *         description: Receta no encontrada.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorRespuesta'
  *       '401':
  *         description: API key inválida o faltante.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorRespuesta'
+ *       '500':
+ *         description: Error interno del servidor.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorRespuesta'
  */
 router.delete('/:id', obtenerId, async (req, res, next) => {
     try {
@@ -396,6 +503,35 @@ router.delete('/:id', obtenerId, async (req, res, next) => {
  *           nullable: true
  *           description: URL pública (https://...), ruta /uploads/... o nombre de archivo subido.
  *           example: https://ejemplo.com/sopa.jpg
+ *     RecetaParcial:
+ *       type: object
+ *       minProperties: 1
+ *       properties:
+ *         nombre:
+ *           type: string
+ *           example: Sopa de verduras
+ *         categoria:
+ *           type: string
+ *           example: platillos
+ *         tiempoPreparacion:
+ *           type: integer
+ *           minimum: 1
+ *           example: 35
+ *         ingredientes:
+ *           type: array
+ *           items:
+ *             type: string
+ *           example: [ "1 taza de caldo", "1 cebolla", "2 dientes de ajo" ]
+ *         pasos:
+ *           type: array
+ *           items:
+ *             type: string
+ *           example: [ "Picar las verduras", "Hervir en el caldo por 25 minutos" ]
+ *         imagenUrl:
+ *           type: string
+ *           nullable: true
+ *           description: URL pública (https://...), ruta /uploads/... o nombre de archivo subido.
+ *           example: https://ejemplo.com/sopa.jpg
  *     Receta:
  *       allOf:
  *         - $ref: '#/components/schemas/RecetaEntrada'
@@ -406,6 +542,47 @@ router.delete('/:id', obtenerId, async (req, res, next) => {
  *               example: 1
  *             _links:
  *               type: object
+ *     RespuestaEliminar:
+ *       type: object
+ *       required:
+ *         - mensaje
+ *         - id
+ *       properties:
+ *         mensaje:
+ *           type: string
+ *           example: Receta eliminada correctamente
+ *         id:
+ *           type: integer
+ *           example: 1
+ *     RespuestaImagen:
+ *       type: object
+ *       required:
+ *         - mensaje
+ *         - nombre
+ *         - imagenUrl
+ *       properties:
+ *         mensaje:
+ *           type: string
+ *           example: Imagen recibida
+ *         nombre:
+ *           type: string
+ *           example: sopa.jpg
+ *         imagenUrl:
+ *           type: string
+ *           example: /uploads/sopa.jpg
+ *     ErrorRespuesta:
+ *       type: object
+ *       required:
+ *         - mensaje
+ *       properties:
+ *         mensaje:
+ *           type: string
+ *           example: El id de la receta debe ser un número entero positivo
+ *         detalles:
+ *           type: array
+ *           items:
+ *             type: string
+ *           example: [ "El nombre es obligatorio", "La categoría no es válida" ]
  */
 
 export default router;

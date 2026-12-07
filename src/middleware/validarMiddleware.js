@@ -9,6 +9,10 @@ const cuerpoRecetaSchema = Joi.object({
     imagenUrl: Joi.string().trim().allow('', null)
 }).unknown(false);
 
+const cuerpoParcialSchema = cuerpoRecetaSchema
+    .fork(['nombre', 'categoria', 'tiempoPreparacion', 'ingredientes', 'pasos'], campo => campo.optional())
+    .min(1);
+
 const filtrosRecetaSchema = Joi.object({
     nombre: Joi.string().trim().allow(''),
     categoria: Joi.string().trim().allow(''),
@@ -35,5 +39,6 @@ function validarEsquema(schema, mensaje) {
 
 export const validarReceta = {
     body: validarEsquema(cuerpoRecetaSchema, 'Los datos de la receta no son válidos'),
+    parcial: validarEsquema(cuerpoParcialSchema, 'Los datos parciales de la receta no son válidos'),
     query: filtrosRecetaSchema
 };
