@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import request from 'supertest';
+import { generarOpenapi } from '../scripts/generarOpenapi.js';
 
 process.env.NODE_ENV = 'test';
 process.env.API_KEY = 'test-api-key';
@@ -14,22 +15,40 @@ test('GET /api-docs sirve la documentación Scalar', async () => {
     assert.match(respuesta.text, /<title>Scalar API Reference<\/title>/);
 });
 
+test('la portada de la documentación se sirve como SVG', async () => {
+    const respuesta = await request(app).get('/assets/swagger-cover.svg');
+
+    assert.equal(respuesta.status, 200);
+    assert.match(respuesta.headers['content-type'], /image\/svg\+xml/);
+    assert.match(respuesta.body.toString('utf8'), /<svg/);
+});
+
+test('la introducción OpenAPI incluye la portada de Scalar', () => {
+    const especificacion = generarOpenapi();
+
+    assert.match(especificacion.info.description, /!\[.*\]\(\/assets\/swagger-cover\.svg\)/);
+});
+
 test('la página principal conserva el botón para consultar el catálogo completo', async () => {
     const respuesta = await request(app).get('/');
 
     assert.equal(respuesta.status, 200);
     assert.ok(respuesta.text.includes('GET /recetas'));
     assert.ok(respuesta.text.includes('href="/catalogo"'));
+    assert.ok(respuesta.text.includes("sessionStorage.setItem('apiKey'"));
     assert.ok(!respuesta.text.includes('idReceta'));
     assert.ok(!respuesta.text.includes('Ver Pastel de chocolate'));
 });
 
-test('GET /catalogo renderiza las recetas en la vista Pug', async () => {
+test('GET /catalogo reutiliza la API key ingresada en la página principal', async () => {
     const respuesta = await request(app).get('/catalogo');
 
     assert.equal(respuesta.status, 200);
     assert.match(respuesta.text, /Catálogo de Recetas/);
-    assert.match(respuesta.text, /Pastel de chocolate/);
+    assert.match(respuesta.text, /sessionStorage\.getItem\('apiKey'\)/);
+    assert.match(respuesta.text, /x-api-key/);
+    assert.ok(!respuesta.text.includes('type="password"'));
+    assert.ok(!respuesta.text.includes('Pastel de chocolate'));
 });
 
 test('GET /recetas devuelve recetas con la API key', async () => {
@@ -42,6 +61,22 @@ test('GET /recetas devuelve recetas con la API key', async () => {
     assert.ok(respuesta.body.length > 0);
     assert.equal(respuesta.body[0].nombre, 'Pastel de chocolate');
     assert.ok(respuesta.body[0]._links.self);
+});
+
+test('GET /recetas devuelve todas las recetas aunque se envíen antiguos filtros', async () => {
+    const listaCompleta = await request(app)
+        .get('/recetas')
+        .set('x-api-key', process.env.API_KEY);
+    const conAntiguosFiltros = await request(app)
+        .get('/recetas?nombre=inexistente&categoria=inexistente&tiempoMax=1')
+        .set('x-api-key', process.env.API_KEY);
+
+    assert.equal(listaCompleta.status, 200);
+    assert.equal(conAntiguosFiltros.status, 200);
+    assert.deepEqual(
+        conAntiguosFiltros.body.map(receta => receta.id),
+        listaCompleta.body.map(receta => receta.id)
+    );
 });
 
 test('GET /recetas/:id devuelve la receta y un enlace de navegación válido', async () => {

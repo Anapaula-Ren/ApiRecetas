@@ -8,26 +8,85 @@ html(lang="es")
     a(href="/") Volver al inicio
     hr
 
-    if recetas.length === 0
-      p No hay recetas registradas todavía.
-    else
-      each receta in recetas
-        div
-          h2= receta.nombre
-          p Categoría: #{receta.categoria} | Tiempo: #{receta.tiempoPreparacion} min
+    p(id="estadoCatalogo", role="status", aria-live="polite")
+    div(id="recetas")
 
-          if receta.imagenUrl
-            img(src=receta.imagenUrl, alt=receta.nombre, width="250")
-          else
-            p (Sin imagen)
+    script.
+      const estadoCatalogo = document.getElementById('estadoCatalogo');
+      const catalogo = document.getElementById('recetas');
+      const apiKey = sessionStorage.getItem('apiKey');
 
-          h3 Ingredientes
-          ul
-            each ing in receta.ingredientes
-              li= ing
+      function agregarLista(receta, titulo, etiqueta, elementos) {
+        const encabezado = document.createElement('h3');
+        encabezado.textContent = titulo;
+        receta.appendChild(encabezado);
 
-          h3 Pasos
-          ol
-            each paso in receta.pasos
-              li= paso
-          hr
+        const lista = document.createElement(etiqueta);
+        for (const elemento of elementos) {
+          const item = document.createElement('li');
+          item.textContent = elemento;
+          lista.appendChild(item);
+        }
+        receta.appendChild(lista);
+      }
+
+      async function cargarCatalogo() {
+        if (!apiKey) {
+          estadoCatalogo.textContent = 'Ingresa la API key en la página principal para ver el catálogo.';
+          return;
+        }
+
+        estadoCatalogo.textContent = 'Consultando el catálogo...';
+
+        try {
+          const respuesta = await fetch('/recetas', {
+            headers: { 'x-api-key': apiKey }
+          });
+          const datos = await respuesta.json();
+
+          if (!respuesta.ok) {
+            throw new Error(datos.error?.mensaje || datos.mensaje || 'Error al consultar el catálogo');
+          }
+          if (!Array.isArray(datos)) {
+            throw new Error('La respuesta del catálogo no es válida.');
+          }
+          if (datos.length === 0) {
+            estadoCatalogo.textContent = 'No hay recetas registradas todavía.';
+            return;
+          }
+
+          for (const datosReceta of datos) {
+            const receta = document.createElement('section');
+            const nombre = document.createElement('h2');
+            nombre.textContent = datosReceta.nombre;
+            receta.appendChild(nombre);
+
+            const detalles = document.createElement('p');
+            detalles.textContent = `Categoría: ${datosReceta.categoria} | Tiempo: ${datosReceta.tiempoPreparacion} min`;
+            receta.appendChild(detalles);
+
+            if (datosReceta.imagenUrl) {
+              const imagen = document.createElement('img');
+              imagen.src = datosReceta.imagenUrl;
+              imagen.alt = datosReceta.nombre;
+              imagen.width = 250;
+              receta.appendChild(imagen);
+            } else {
+              const sinImagen = document.createElement('p');
+              sinImagen.textContent = '(Sin imagen)';
+              receta.appendChild(sinImagen);
+            }
+
+            agregarLista(receta, 'Ingredientes', 'ul', datosReceta.ingredientes);
+            agregarLista(receta, 'Pasos', 'ol', datosReceta.pasos);
+            receta.appendChild(document.createElement('hr'));
+            catalogo.appendChild(receta);
+          }
+
+          estadoCatalogo.textContent = '';
+        } catch (error) {
+          estadoCatalogo.textContent = error.message;
+        }
+      }
+
+      cargarCatalogo();

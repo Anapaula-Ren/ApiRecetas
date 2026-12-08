@@ -9,7 +9,7 @@ export function generarOpenapi() {
             info: {
                 title: 'API REST de Gestión de Recetas',
                 version: '1.0.0',
-                description: 'API para consultar, filtrar y administrar recetas.'
+                description: '![Portada de la API REST de recetas](/assets/swagger-cover.svg)\n\nDesde esta documentación puedes explorar los endpoints disponibles, revisar sus parámetros y respuestas, y probar las solicitudes directamente. La API permite consultar y administrar recetas, además de subir imágenes asociadas.'
             },
            servers: [{
                 url: '/',

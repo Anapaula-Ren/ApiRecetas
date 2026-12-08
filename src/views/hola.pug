@@ -20,6 +20,15 @@ html
     script.
       const inputApiKey = document.getElementById('apiKey');
       const respuestaJson = document.getElementById('respuestaJson');
+      const apiKeyGuardada = sessionStorage.getItem('apiKey');
+
+      if (apiKeyGuardada) {
+        inputApiKey.value = apiKeyGuardada;
+      }
+
+      inputApiKey.addEventListener('input', () => {
+        sessionStorage.setItem('apiKey', inputApiKey.value.trim());
+      });
 
       document.getElementById('consultarRecetas').addEventListener('click', async () => {
         try {

@@ -27,11 +27,7 @@ const crearRecurso = (req, fila) => {
     const receta = normalizarFila(fila);
     const origen = `${req.protocol}://${req.get('host')}`;
     const recurso = halson(receta)
-        .addLink('self', `${origen}${req.baseUrl}/${receta.id}`)
-        .addLink(
-            'categoria',
-            `${origen}${req.baseUrl}?categoria=${encodeURIComponent(receta.categoria)}`
-        );
+        .addLink('self', `${origen}${req.baseUrl}/${receta.id}`);
 
     if (receta.imagenUrl) {
         const href = receta.imagenUrl.startsWith('/')
@@ -62,32 +58,13 @@ const obtenerId = (req, res, next) => {
  *   get:
  *     tags:
  *       - Recetas
- *     summary: Listar y filtrar recetas
- *     description: Filtra el catálogo por nombre parcial, categoría y tiempo máximo de preparación.
+ *     summary: Listar todas las recetas
+ *     description: Devuelve todas las recetas registradas.
  *     security:
  *       - ApiKeyAuth: []
- *     parameters:
- *       - name: nombre
- *         in: query
- *         schema:
- *           type: string
- *         description: Coincidencia parcial, sin distinguir mayúsculas.
- *         example: pastel
- *       - name: categoria
- *         in: query
- *         schema:
- *           type: string
- *         example: postres
- *       - name: tiempoMax
- *         in: query
- *         schema:
- *           type: integer
- *           minimum: 1
- *         description: Tiempo de preparación máximo en minutos.
- *         example: 30
  *     responses:
  *       '200':
- *         description: Recetas encontradas; devuelve una lista vacía si no hay coincidencias.
+ *         description: Lista de todas las recetas; devuelve una lista vacía si no hay recetas.
  *         content:
  *           application/json:
  *             schema:
@@ -101,37 +78,7 @@ const obtenerId = (req, res, next) => {
  */
 router.get('/', async (req, res, next) => {
     try {
-        const { error, value } = validarReceta.query.validate(req.query, {
-            abortEarly: false
-        });
-
-        if (error) {
-            return res.status(400).json({
-                mensaje: 'Los filtros de recetas no son válidos',
-                detalles: error.details.map(detalle => detalle.message)
-            });
-        }
-
-        const condiciones = [];
-        const parametros = [];
-
-        if (value.nombre) {
-            condiciones.push('LOWER(nombre) LIKE ?');
-            parametros.push(`%${value.nombre.toLocaleLowerCase()}%`);
-        }
-
-        if (value.categoria) {
-            condiciones.push('LOWER(categoria) = ?');
-            parametros.push(value.categoria.toLocaleLowerCase());
-        }
-
-        if (value.tiempoMax !== undefined) {
-            condiciones.push('tiempoPreparacion <= ?');
-            parametros.push(value.tiempoMax);
-        }
-
-        const whereClause = condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '';
-        const [filas] = await pool.query(`SELECT * FROM recetas ${whereClause}`, parametros);
+        const [filas] = await pool.query('SELECT * FROM recetas');
 
         res.json(filas.map(fila => crearRecurso(req, fila)));
     } catch (err) {
@@ -460,7 +407,7 @@ router.delete('/:id', obtenerId, async (req, res, next) => {
  * @swagger
  * tags:
  *   - name: Recetas
- *     description: Consulta, filtrado y administración de recetas.
+ *     description: Consulta y administración de recetas.
  * components:
  *   securitySchemes:
  *     ApiKeyAuth:

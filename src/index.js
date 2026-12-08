@@ -20,6 +20,7 @@ app.set('trust proxy', 1);
 app.use(express.json());
 
 // Documentación de la API
+app.use('/assets', express.static(fileURLToPath(new URL('./assets', import.meta.url))));
 app.use('/api-docs', swaggerRouter);
 app.use(registrarAcceso);
 
@@ -37,21 +38,8 @@ app.get('/', (req, res) => {
     });
 });
 
-app.get('/catalogo', async (req, res, next) => {
-    try {
-        const [filas] = await pool.query('SELECT * FROM recetas');
-        const recetas = filas.map(fila => ({
-            ...fila,
-            ingredientes: typeof fila.ingredientes === 'string'
-                ? JSON.parse(fila.ingredientes)
-                : fila.ingredientes,
-            pasos: typeof fila.pasos === 'string' ? JSON.parse(fila.pasos) : fila.pasos
-        }));
-
-        res.render('catalogo', { recetas });
-    } catch (error) {
-        next(error);
-    }
+app.get('/catalogo', (req, res) => {
+    res.render('catalogo');
 });
 
 /**

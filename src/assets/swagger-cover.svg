@@ -18,7 +18,7 @@
   <rect x="72" y="64" width="7" height="172" rx="4" fill="url(#accent)"/>
   <text x="110" y="112" fill="#a5f3fc" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="4">DOCUMENTACIÓN OPENAPI</text>
   <text x="106" y="174" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="700">API REST de recetas</text>
-  <text x="110" y="215" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="21">Consulta y filtra recetas · GET /recetas</text>
+  <text x="110" y="215" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="21">Consulta todas las recetas · GET /recetas</text>
   <g transform="translate(945 90)" fill="none" stroke="url(#accent)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
     <rect x="0" y="0" width="112" height="142" rx="12"/>
     <path d="M24 37h64M24 64h64M24 91h38"/>
