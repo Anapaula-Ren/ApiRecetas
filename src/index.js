@@ -21,6 +21,7 @@ app.use(express.json());
 
 // Documentación de la API
 app.use('/assets', express.static(fileURLToPath(new URL('./assets', import.meta.url))));
+app.use('/uploads', express.static(path.resolve('uploads')));
 app.use('/api-docs', swaggerRouter);
 app.use(registrarAcceso);
 

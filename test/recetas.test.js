@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomUUID } from 'node:crypto';
+import { unlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import request from 'supertest';
 import { generarOpenapi } from '../scripts/generarOpenapi.js';
 
@@ -7,6 +10,23 @@ process.env.NODE_ENV = 'test';
 process.env.API_KEY = 'test-api-key';
 
 const { default: app } = await import('../src/index.js');
+
+test('GET /uploads sirve las imágenes subidas', async () => {
+    const nombreArchivo = `test-${randomUUID()}.svg`;
+    const rutaArchivo = path.resolve('uploads', nombreArchivo);
+    const contenido = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+    writeFileSync(rutaArchivo, contenido);
+
+    try {
+        const respuesta = await request(app).get(`/uploads/${nombreArchivo}`);
+
+        assert.equal(respuesta.status, 200);
+        assert.match(respuesta.headers['content-type'], /image\/svg\+xml/);
+        assert.equal(respuesta.body.toString('utf8'), contenido);
+    } finally {
+        unlinkSync(rutaArchivo);
+    }
+});
 
 test('GET /api-docs sirve la documentación Scalar', async () => {
     const respuesta = await request(app).get('/api-docs/');
