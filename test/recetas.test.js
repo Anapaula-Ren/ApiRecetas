@@ -35,6 +35,15 @@ test('GET /api-docs sirve la documentación Scalar', async () => {
     assert.match(respuesta.text, /<title>Scalar API Reference<\/title>/);
 });
 
+test('GET /api-docs/openapi.json muestra la especificación como JSON', async () => {
+    const respuesta = await request(app).get('/api-docs/openapi.json');
+
+    assert.equal(respuesta.status, 200);
+    assert.match(respuesta.headers['content-type'], /application\/json/);
+    assert.deepEqual(respuesta.body, generarOpenapi());
+    assert.equal(respuesta.headers['content-disposition'], undefined);
+});
+
 test('la portada de la documentación se sirve como SVG', async () => {
     const respuesta = await request(app).get('/assets/swagger-cover.svg');
 
